@@ -173,6 +173,49 @@ export function getParagraphs(text: string): string[] {
 const chapterHeading =
   /^(?:第\s*[零〇一二三四五六七八九十百千万萬两兩壹贰貳叁參肆伍陆陸柒捌玖拾佰仟\d０-９]+\s*[章回节節卷部篇集](?:\s|[：:、.．·—-]|$)|第\s*[零〇一二三四五六七八九十百千万萬两兩壹贰貳叁參肆伍陆陸柒捌玖拾佰仟\d０-９]+\s*[章回节節卷部篇集][^，。！？；,!?;]*$|(?:序章|楔子|引子|序言|前言|引言|尾声|尾聲|后记|後記|终章|終章|结语|結語|番外)(?:\s|[：:、.．·—-]|[一二三四五六七八九十\d]|$)|(?:chapter|part|book)\s+(?:\d+|[ivxlcdm]+)\b)/iu;
 
+/** Extract recurring topics from a bounded window strictly before the reading position. */
+export function recentPassages(paragraphs: string[], position: number) {
+  if (
+    !Number.isInteger(position) ||
+    position <= 0 ||
+    position > paragraphs.length
+  )
+    return [];
+  const words = new Intl.Segmenter("zh", { granularity: "word" });
+  const counts = new Map<string, number>();
+  const seen = new Set<string>();
+  const candidates = [];
+  for (let index = position - 1; index >= Math.max(0, position - 40); index--) {
+    const text = paragraphs[index]
+      .slice(0, 100)
+      .replace(/[\uD800-\uDBFF]$/, "");
+    if (seen.has(text) || chapterHeading.test(text)) continue;
+    seen.add(text);
+    const terms = new Set<string>();
+    for (const { segment, isWordLike } of words.segment(text.toLowerCase())) {
+      if (
+        isWordLike &&
+        segment.length > 1 &&
+        !/^(the|and|of|to|in|on|is|it|was|for|as|at|with|an)$/.test(segment)
+      )
+        terms.add(segment);
+    }
+    if (!terms.size) continue;
+    for (const term of terms) counts.set(term, (counts.get(term) ?? 0) + 1);
+    candidates.push({ index, text, terms });
+  }
+  // Count each topic once per passage and normalize for excerpt length.
+  return candidates
+    .map(({ index, text, terms }) => {
+      let score = 0;
+      for (const term of terms) score += (counts.get(term) ?? 1) - 1;
+      return { index, text, score: score / Math.sqrt(terms.size) };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .sort((a, b) => a.index - b.index);
+}
+
 function regexHeadingStarts(
   paragraphs: string[],
 ): { title: string; start: number }[] {

@@ -7,6 +7,7 @@ import {
   getParagraphs,
   makeBook,
   parseChapters,
+  recentPassages,
 } from "./books";
 
 const fromHex = (value: string) =>
@@ -223,5 +224,40 @@ describe("paragraphs and chapters", () => {
     expect(getParagraphs(sample.text).length).toBeGreaterThanOrEqual(45);
     expect(sample.position).toBe(0);
     expect(sample.bookmarks).toEqual([]);
+  });
+});
+
+describe("offline passage recap", () => {
+  it("keeps repeated topics in reading order without including the current paragraph or later text", () => {
+    const paragraphs = [
+      "第一章 码头",
+      "蓝色的灯塔照亮码头。",
+      "At dawn the lighthouse reopened.",
+      "灯塔旁边停了一艘船。",
+      "The lighthouse keeper returned.",
+      "The lighthouse keeper returned.",
+      "白云缓缓飘过。",
+      "灯塔的秘密。",
+      "最后一页。",
+    ];
+    const result = recentPassages(paragraphs, 7);
+    expect(result).toHaveLength(3);
+    expect(result.some(({ text }) => text.includes("灯塔"))).toBe(true);
+    expect(result.some(({ text }) => text.includes("lighthouse"))).toBe(true);
+    const indices = result.map(({ index }) => index);
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+    expect(indices.every((index) => [1, 2, 3, 5].includes(index))).toBe(true);
+    expect(recentPassages(paragraphs, 0)).toEqual([]);
+    expect(recentPassages(paragraphs, paragraphs.length + 1)).toEqual([]);
+  });
+  it("limits work and clips long previews at a complete Unicode character", () => {
+    const paragraphs = [
+      "Earlier page",
+      ...Array(39).fill(""),
+      "灯塔" + "亮".repeat(97) + "🌿".repeat(10000),
+    ];
+    const [passage] = recentPassages(paragraphs, paragraphs.length);
+    expect(passage.index).toBe(40);
+    expect(passage.text).toBe(paragraphs[40].slice(0, 99));
   });
 });

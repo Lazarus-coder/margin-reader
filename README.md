@@ -52,7 +52,7 @@ On Ubuntu 24.04 and later, AppArmor's user-namespace restrictions may prevent th
 ## Start reading
 
 1. Click **Import book file**, press `⌘O` / `Ctrl+O`, or drop one or more book files (`.txt`, `.epub`, `.html`, `.md`) onto the window. Each file can be up to 100 MB.
-2. Choose a chapter from the outline, search for a phrase, or use the progress slider. Your reading position saves automatically.
+2. Choose a chapter from the outline, search for a phrase, or use the progress slider. Your reading position saves automatically. With the search box empty, open **Recap earlier passages** to revisit up to three excerpts from the preceding 40 paragraphs. Margin ranks recurring words locally. Select an excerpt to jump back to it.
 3. Press `M` for the mini reader. Drag its top bar to move it, or its edges to resize it. Open Preferences to pin the window, adjust opacity, or enable automatic covers.
 4. Press `Esc` for quick notes and again to return. Press `⌘⇧X` / `Ctrl+Shift+X` to hide or restore the whole app from another application.
 

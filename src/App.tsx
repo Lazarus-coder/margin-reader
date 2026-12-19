@@ -43,6 +43,7 @@ import {
   loadBooks,
   makeBook,
   makeTxtBook,
+  recentPassages,
   saveBook,
   type Book,
   type Encoding,
@@ -214,6 +215,13 @@ export default function App() {
   const chunkStart = (chapter?.start || 0) + chunkIndex * CHUNK;
   const chunkEnd = Math.min(chapter?.end ?? 0, chunkStart + CHUNK);
   const bookmarked = !!book?.bookmarks.includes(book.position);
+  const recap = useMemo(
+    () =>
+      tab === "search" && !query && book
+        ? recentPassages(paragraphs, book.position)
+        : [],
+    [paragraphs, book?.position, tab, query],
+  );
   const searchResults = useMemo(() => {
     if (!query.trim()) return [];
     const term = query.trim().toLocaleLowerCase();
@@ -1126,6 +1134,30 @@ export default function App() {
                           </button>
                         ))}
                       </div>
+                      {recap.length > 0 && (
+                        <details key={book?.id} className="recap">
+                          <summary>Recap earlier passages</summary>
+                          <div className="saved-list">
+                            {recap.map(({ index, text }) => (
+                              <button key={index} onClick={() => goTo(index)}>
+                                <BookOpen size={13} />
+                                <span>
+                                  <strong>
+                                    {book &&
+                                      getChapterForPosition(book, index).title}
+                                  </strong>
+                                  <span>
+                                    {text}
+                                    {text.length < paragraphs[index].length
+                                      ? "…"
+                                      : ""}
+                                  </span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       {!searchResults.length && (
                         <div className="sidebar-empty">
                           <p>{query ? "No results." : "Search this file."}</p>

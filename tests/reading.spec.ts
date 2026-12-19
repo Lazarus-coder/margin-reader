@@ -191,6 +191,15 @@ test("Chinese novels keep their chapters, bookmarks, appearance, and complete te
       await page
         .getByRole("button", { name: "Find in book", exact: false })
         .click();
+      await page.getByText("Recap earlier passages").click();
+      const recap = page.locator(".recap .saved-list button");
+      await expect(recap).toHaveCount(3);
+      await expect(recap.first()).toContainText("第一章 夜雨");
+      await expect(page.locator(".recap")).not.toContainText("蓝色的信");
+      await recap.first().click();
+      await expect(
+        page.getByRole("heading", { name: "第一章 夜雨", exact: true }),
+      ).toBeVisible();
       await page.getByPlaceholder("Search words or phrases…").fill("蓝色的信");
       await expect(page.locator(".saved-list button")).toHaveCount(1);
       await page.locator(".saved-list button").click();
